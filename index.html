@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>Вход</title>
+    <style>
+        body { font-family: sans-serif; display: flex; justify-content: center; align-items: center; height: 100vh; background: #121212; color: #fff; margin: 0; }
+        .box { background: #1e1e1e; padding: 30px; border-radius: 8px; display: flex; flex-direction: column; gap: 10px; width: 280px; }
+        input, button { padding: 10px; border-radius: 4px; border: none; }
+        button { background: #4caf50; color: white; cursor: pointer; font-weight: bold; }
+        #error { color: #ff5252; font-size: 14px; display: none; }
+    </style>
+</head>
+<body>
+    <div class="box" id="login-box">
+        <h3>Доступ ограничен</h3>
+        <input type="text" id="login" placeholder="Логин">
+        <input type="password" id="password" placeholder="Пароль">
+        <button onclick="unlock()">Войти</button>
+        <div id="error">Неверный логин или пароль</div>
+    </div>
+
+    <script>
+        const SALT = "NdZ3gk+CPwbQIvZPLV18YA==";
+        const IV = "w9hDTNEaOOgmXsvn";
+        const CIPHER = "+Um8Nm1y/badCKNZS/WO8R7ZfXunHfOyYLwh+tj/DTEBCya9H8/GDczt0Soy6A1AVSTFJl7lpyT0bVG8L7WVYWbEdFCCzoq5MH4h7tvmMVKPpM/Ul5gWn1fGZT2z8BgHgHEFpzPWIe5q/hlmu4CsKTGXVA/X7HLYLJRCfeC5z+mTwdfDVoRebpXC1oBX1R+06ccai6q4SspIyTHRop1SkpxyNPSXgucZJ+/j6teBtzk66uJFGUfVkZQ37BvaNpkM2deyPTiNpI0uWbnARIPEbaz+U0W7h55irNGNIYik5P3v711Rvo9YZNi0AeV+okhxwOD+8klqeoBlJSdwKnkDfypR0Dw1sPgr4qulNE2xpQ90lUt3kfeeYxP9r1b4JXpWASKRlLb6cC0aIxvMKhoU9Yug1V+oLMf/xnglCS7Zj5A/ByibGoErPriow6mzrOH5vbFUMa2Gq5v8pXa976Y1GxkrUlCVb94xqyWpnXIKqSVk8aIgkn+O8x52ElHbTs2NkvG1ozJF87uTnl2LlDw9SlPcSyGlZopuUCY/7OSZy40VfPwb2VBY0XMpX0fRWtPBCivGDkJRnBC95sBxa0AI9mfaBPC/QGOm+C0IquSgi/V82VBvTg3gNedFK61RpzHqHGffldp0bQ5dmHDsPNDnDh8MmaIM++YFLd4x45d5X7KZxbfZ2oZcqJd880G/YR/rTvv9RPXIrmUYKO983DAt0pK1cjHny752SfD9fdc=";
+
+        function b64ToBuf(b64) {
+            return Uint8Array.from(atob(b64), c => c.charCodeAt(0));
+        }
+
+        async function unlock() {
+            const login = document.getElementById('login').value;
+            const pass = document.getElementById('password').value;
+            const enc = new TextEncoder();
+
+            try {
+                const keyMaterial = await crypto.subtle.importKey(
+                    "raw", enc.encode(login + ":" + pass), "PBKDF2", false, ["deriveKey"]
+                );
+                const key = await crypto.subtle.deriveKey(
+                    { name: "PBKDF2", salt: b64ToBuf(SALT), iterations: 100000, hash: "SHA-256" },
+                    keyMaterial,
+                    { name: "AES-GCM", length: 256 },
+                    false,
+                    ["decrypt"]
+                );
+                const decrypted = await crypto.subtle.decrypt(
+                    { name: "AES-GCM", iv: b64ToBuf(IV) },
+                    key,
+                    b64ToBuf(CIPHER)
+                );
+
+                const html = new TextDecoder().decode(decrypted);
+                document.open();
+                document.write(html);
+                document.close();
+            } catch (e) {
+                document.getElementById('error').style.display = 'block';
+            }
+        }
+    </script>
+</body>
+</html>
